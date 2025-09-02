@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Digital Clock — HTML CSS JS</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#7dd3fc;
+      --glass: rgba(255,255,255,0.04);
+      --soft: rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{
+      display:flex;align-items:center;justify-content:center;
+      background: radial-gradient(1200px 600px at 10% 20%, #07122a 0%, transparent 15%),
+                  radial-gradient(1000px 500px at 90% 80%, #081827 0%, transparent 12%),
+                  var(--bg);
+      color: #e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:32px;
+    }
+
+    .clock-card{
+      width: min(680px, 92vw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));
+      border-radius:16px;
+      padding:28px 32px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      display:flex;flex-direction:column;gap:12px;align-items:center;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .time-row{display:flex;align-items:baseline;gap:14px}
+
+    .time{
+      font-weight:700;
+      font-size: clamp(36px, 8vw, 88px);
+      letter-spacing: -1px;
+      background: linear-gradient(90deg,var(--accent),#60a5fa);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color: transparent;
+    }
+
+    .ampm{
+      font-size: clamp(12px, 2.2vw, 18px);
+      padding:6px 10px;border-radius:8px;background:var(--glass);color: #bfe9ff;font-weight:600;
+    }
+
+    .date{
+      font-size: clamp(12px, 2vw, 16px);
+      color:#b9c7d9;background:var(--soft);padding:8px 12px;border-radius:8px;width:100%;text-align:center;
+    }
+
+    .meta{display:flex;gap:8px;align-items:center;font-size:13px;color:#97aac0}
+
+    /* small screens: stack am/pm under time */
+    @media (max-width:420px){
+      .time-row{flex-direction:column;align-items:center}
+      .ampm{transform:translateY(-6px)}
+    }
+  </style>
+</head>
+<body>
+  <main class="clock-card" role="region" aria-label="Digital clock">
+    <div class="time-row">
+      <div id="time" class="time" aria-live="polite">00:00:00</div>
+      <div id="ampm" class="ampm" aria-hidden="true">AM</div>
+    </div>
+
+    <div id="date" class="date">Monday, January 1, 1970</div>
+
+    <div class="meta">Local timezone: <strong id="tz">UTC</strong></div>
+  </main>
+
+  <script>
+    /**
+     * Digital Clock
+     * - Demonstrates using the Date object to extract hours/minutes/seconds
+     * - Uses setInterval to update the view every second in real-time
+     * - Keeps initial call to updateClock() so the UI doesn't wait 1 second
+     */
+
+    const timeEl = document.getElementById('time');
+    const ampmEl = document.getElementById('ampm');
+    const dateEl = document.getElementById('date');
+    const tzEl = document.getElementById('tz');
+
+    // Format helpers
+    const two = (n) => String(n).padStart(2,'0');
+
+    function updateClock() {
+      const now = new Date(); // current date/time
+
+      // Hours in 12-hour format
+      let hours = now.getHours();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const hours12 = hours % 12 || 12; // convert 0 -> 12
+
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      // Build time string HH:MM:SS
+      timeEl.textContent = `${two(hours12)}:${two(minutes)}:${two(seconds)}`;
+
+      // AM/PM indicator
+      ampmEl.textContent = ampm;
+
+      // Human-friendly date e.g. Tuesday, Sep 2, 2025
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      dateEl.textContent = now.toLocaleDateString(undefined, options);
+
+      // Timezone name (falls back to offset if unavailable)
+      try {
+        // Intl.DateTimeFormat().resolvedOptions().timeZone may be undefined in some browsers
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || `UTC${timeZoneOffsetString(now)}`;
+        tzEl.textContent = tz;
+      } catch (e) {
+        tzEl.textContent = `UTC${timeZoneOffsetString(now)}`;
+      }
+    }
+
+    // Helper to format timezone offset like +05:30
+    function timeZoneOffsetString(date) {
+      const offset = -date.getTimezoneOffset(); // minutes east of UTC
+      const sign = offset >= 0 ? '+' : '-';
+      const abs = Math.abs(offset);
+      const h = Math.floor(abs/60);
+      const m = abs % 60;
+      return `${sign}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+    }
+
+    // Update every 1 second (1000 ms). setInterval returns an id if you later want to clear it.
+    // We call updateClock() once right away so the display doesn't wait 1 second before showing time.
+    updateClock();
+    const intervalId = setInterval(updateClock, 1000);
+
+    // Optional: if you need to stop updates use clearInterval(intervalId);
+  </script>
+</body>
+</html>
